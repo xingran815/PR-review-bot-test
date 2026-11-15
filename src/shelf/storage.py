@@ -68,6 +68,7 @@ def load(path: str | Path, today: Callable[[], date] = date.today) -> Library:
                 borrowed_on=date.fromisoformat(item["borrowed_on"]),
                 due_on=date.fromisoformat(item["due_on"]),
                 returned_on=_parse_date(item["returned_on"]),
+                renewed=item.get("renewed", False),
             )
         )
     return library

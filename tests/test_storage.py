@@ -20,6 +20,14 @@ def test_round_trip(library: Library, tmp_path: Path) -> None:
     assert loaded.available_copies("9780547928227") == 1
 
 
+def test_round_trip_keeps_renewal(library: Library, tmp_path: Path) -> None:
+    library.checkout("9780547928227", "m-001", on=date(2026, 3, 1))
+    library.renew("9780547928227", "m-001", on=date(2026, 3, 5))
+    path = tmp_path / "library.json"
+    storage.save(library, path)
+    assert storage.load(path).loans()[0].renewed
+
+
 def test_save_replaces_file(library: Library, tmp_path: Path) -> None:
     path = tmp_path / "library.json"
     path.write_text("old")

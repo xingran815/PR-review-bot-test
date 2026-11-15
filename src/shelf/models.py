@@ -25,6 +25,7 @@ class Loan:
     borrowed_on: date
     due_on: date
     returned_on: date | None = None
+    renewed: bool = False
 
     @property
     def is_open(self) -> bool:

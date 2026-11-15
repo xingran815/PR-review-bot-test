@@ -59,6 +59,25 @@ def test_return_without_loan(library: Library) -> None:
         library.return_book(HOBBIT, "m-001")
 
 
+def test_renew_extends_due_date(library: Library) -> None:
+    loan = library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
+    renewed = library.renew(HOBBIT, "m-001", on=date(2026, 3, 10))
+    assert renewed is loan
+    assert loan.due_on == date(2026, 3, 30)
+    assert loan.renewed
+
+
+def test_cannot_renew_overdue(library: Library) -> None:
+    library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
+    with pytest.raises(LoanError):
+        library.renew(HOBBIT, "m-001", on=date(2026, 3, 20))
+
+
+def test_cannot_renew_without_loan(library: Library) -> None:
+    with pytest.raises(LoanError):
+        library.renew(HOBBIT, "m-001")
+
+
 def test_overdue(library: Library) -> None:
     loan = library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
     assert library.overdue(on=loan.due_on) == []

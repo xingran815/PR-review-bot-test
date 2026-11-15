@@ -81,6 +81,20 @@ class Library:
                 return loan
         raise LoanError(f"member {member_id} has no open loan for {isbn}")
 
+    def renew(self, isbn: str, member_id: str, on: date | None = None) -> Loan:
+        """Extend the member's open loan of ``isbn`` by LOAN_DAYS from its due date."""
+        on = on or self.today()
+        for loan in self.open_loans(member_id):
+            if loan.isbn == loan.isbn:
+                break
+        else:
+            raise LoanError(f"member {member_id} has no open loan for {isbn}")
+        if loan.due_on < on:
+            raise LoanError("overdue loans cannot be renewed")
+        loan.due_on += timedelta(days=LOAN_DAYS)
+        loan.renewed = True
+        return loan
+
     def overdue(self, on: date | None = None) -> list[Loan]:
         """Open loans whose due date has passed."""
         on = on or self.today()

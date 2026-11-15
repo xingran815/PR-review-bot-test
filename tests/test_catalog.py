@@ -30,6 +30,16 @@ def test_all_is_sorted_by_title(catalog: Catalog) -> None:
     assert titles == sorted(titles, key=str.lower)
 
 
+def test_search_trims_query(catalog: Catalog) -> None:
+    assert [book.title for book in catalog.search("  dune ")] == ["Dune"]
+
+
+def test_search_limit(catalog: Catalog) -> None:
+    assert len(catalog.search("the", limit=2)) == 2
+    with pytest.raises(ValueError):
+        catalog.search("the", limit=0)
+
+
 def test_search_matches_title_ignoring_case(catalog: Catalog) -> None:
     assert [book.title for book in catalog.search("hobbit")] == ["The Hobbit"]
     assert catalog.search("no such book") == []

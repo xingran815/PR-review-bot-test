@@ -24,7 +24,7 @@ All routes are `GET` and return JSON.
 |---|---|
 | `/health` | `{"status": "ok"}` |
 | `/version` | `{"version": "…"}` |
-| `/books?q=…` | books (all, or those matching `q`) with `available` copies |
+| `/books?q=…&limit=N` | books (all, or those matching `q`) with `available` copies; `limit` (optional) is a positive whole number, otherwise 400 |
 | `/members/<member_id>/loans` | the member's open loans; 404 for an unknown member |
 
 ## Development

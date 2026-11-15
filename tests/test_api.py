@@ -37,6 +37,19 @@ def test_search_books(library: Library) -> None:
     assert [book["isbn"] for book in body] == ["9780765326355"]
 
 
+def test_search_limit(library: Library) -> None:
+    status, body = call(library, "/books", "q=the&limit=1")
+    assert status == "200 OK"
+    assert len(body) == 1
+    assert len(call(library, "/books", "limit=3")[1]) == 3
+
+
+def test_search_bad_limit(library: Library) -> None:
+    for value in ["0", "-1", "two"]:
+        status, _ = call(library, "/books", f"q=the&limit={value}")
+        assert status == "400 Bad Request"
+
+
 def test_member_loans(library: Library) -> None:
     library.checkout("9780547928227", "m-001", on=date(2026, 3, 2))
     status, body = call(library, "/members/m-001/loans")

@@ -34,8 +34,10 @@ class Catalog:
         """All books, sorted by title (case-insensitive)."""
         return sorted(self._books.values(), key=lambda book: book.title.lower())
 
-    def search(self, text: str) -> list[Book]:
+    def search(self, text: str, limit: int | None = None) -> list[Book]:
         """Books whose title or author contains ``text``, ignoring case."""
-        needle = text.lower()
+        if limit is not None and limit < 1:
+            raise ValueError("limit must be at least 1")
+        needle = text.strip().lower()
         matches = [book for book in self.all() if needle in book.title.lower()]
-        return matches
+        return matches if limit is None else matches[:limit]

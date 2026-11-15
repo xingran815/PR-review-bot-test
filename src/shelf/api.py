@@ -14,6 +14,7 @@ Response = tuple[str, Any]
 
 OK = "200 OK"
 NOT_FOUND = "404 Not Found"
+BAD_REQUEST = "400 Bad Request"
 
 
 def make_app(library: Library) -> Callable[..., Iterable[bytes]]:
@@ -72,7 +73,18 @@ def loan_json(library: Library, loan: Loan) -> dict[str, Any]:
 
 def list_books(library: Library, query: Query) -> Response:
     text = query.get("q", [""])[0]
-    books = library.catalog.search(text) if text else library.catalog.all()
+    limit = None
+    if "limit" in query:
+        try:
+            limit = int(query["limit"][0])
+        except ValueError:
+            limit = 0
+        if limit < 1:
+            return BAD_REQUEST, {"error": "limit must be a positive whole number"}
+    if text.strip():
+        books = library.catalog.search(text, limit=limit)
+    else:
+        books = library.catalog.all()[:limit]
     return OK, [book_json(library, book) for book in books]
 
 

@@ -1,0 +1,27 @@
+from datetime import date
+
+from shelf.fees import MAX_FEE_CENTS, loan_fee, member_fees
+from shelf.loans import Library
+
+HOBBIT = "9780547928227"
+
+
+def test_no_fee_until_due(library: Library) -> None:
+    loan = library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
+    assert loan_fee(loan, loan.due_on) == 0
+
+
+def test_fee_per_day(library: Library) -> None:
+    loan = library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
+    assert loan_fee(loan, date(2026, 3, 19)) == 75
+
+
+def test_fee_is_capped(library: Library) -> None:
+    loan = library.checkout(HOBBIT, "m-001", on=date(2026, 1, 1))
+    assert loan_fee(loan, date(2026, 6, 1)) == MAX_FEE_CENTS
+
+
+def test_member_fees(library: Library) -> None:
+    library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
+    assert member_fees(library, "m-001", date(2026, 3, 18)) == 50
+    assert member_fees(library, "m-002", date(2026, 3, 18)) == 0

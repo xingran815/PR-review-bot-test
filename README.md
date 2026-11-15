@@ -26,6 +26,7 @@ All routes are `GET` and return JSON.
 | `/version` | `{"version": "…"}` |
 | `/books?q=…` | books (all, or those matching `q`) with `available` copies |
 | `/members/<member_id>/loans` | the member's open loans; 404 for an unknown member |
+| `/members/<member_id>/fees` | `{"member_id": …, "fees_cents": …}`: the member's late fees as of today |
 
 ## Development
 

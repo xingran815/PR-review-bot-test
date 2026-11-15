@@ -6,6 +6,7 @@ from typing import Any
 from urllib.parse import parse_qs
 
 from shelf import __version__
+from shelf.fees import member_fees
 from shelf.loans import Library, MemberNotFound
 from shelf.models import Book, Loan
 
@@ -47,6 +48,8 @@ def route(library: Library, path: str, query: Query) -> Response:
         return list_books(library, query)
     if len(parts) == 3 and parts[0] == "members" and parts[2] == "loans":
         return member_loans(library, parts[1])
+    if len(parts) == 3 and parts[0] == "members" and parts[2] == "fees":
+        return member_fees_json(library, parts[1])
     return NOT_FOUND, {"error": "not found"}
 
 
@@ -74,6 +77,15 @@ def list_books(library: Library, query: Query) -> Response:
     text = query.get("q", [""])[0]
     books = library.catalog.search(text) if text else library.catalog.all()
     return OK, [book_json(library, book) for book in books]
+
+
+def member_fees_json(library: Library, member_id: str) -> Response:
+    try:
+        library.member(member_id)
+    except MemberNotFound:
+        return NOT_FOUND, {"error": "not found"}
+    fees = member_fees(library, member_id, library.today())
+    return OK, {"member_id": member_id, "fees_cents": fees}
 
 
 def member_loans(library: Library, member_id: str) -> Response:

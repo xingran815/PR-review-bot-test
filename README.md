@@ -11,7 +11,8 @@ A small lending system for a public library.
 
 ## Lending rules
 
-- A loan lasts 14 days. A member can have at most 3 books at a time.
+- A loan lasts 14 days. A member can have at most `Member.max_loans` books at a
+  time: 3 by default, 10 for staff.
 - A loan is overdue once its due date has passed.
 - Search the catalog by title or author with `Catalog.search(text)`; matching ignores case.
 - Library state is saved to and loaded from one JSON file (`shelf.storage`).

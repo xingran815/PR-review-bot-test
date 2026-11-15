@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from datetime import date
 
+DEFAULT_MAX_LOANS = 3
+
 
 @dataclass
 class Book:
@@ -16,6 +18,7 @@ class Book:
 class Member:
     member_id: str
     name: str
+    max_loans: int = DEFAULT_MAX_LOANS
 
 
 @dataclass

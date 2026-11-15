@@ -7,7 +7,6 @@ from shelf.catalog import Catalog
 from shelf.models import Loan, Member
 
 LOAN_DAYS = 14
-MAX_LOANS = 3
 
 
 class LoanError(Exception):
@@ -59,11 +58,11 @@ class Library:
 
     def checkout(self, isbn: str, member_id: str, on: date | None = None) -> Loan:
         on = on or self.today()
-        self.member(member_id)
+        member = self.member(member_id)
         if self.available_copies(isbn) < 1:
             raise LoanError(f"no copies of {isbn} are available")
-        if len(self.open_loans(member_id)) >= MAX_LOANS:
-            raise LoanError(f"member {member_id} already has {MAX_LOANS} books")
+        if len(self.open_loans(member_id)) >= member.max_loans:
+            raise LoanError(f"member {member_id} already has {member.max_loans} books")
         loan = Loan(
             isbn=isbn,
             member_id=member_id,

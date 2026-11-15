@@ -52,6 +52,23 @@ def test_member_loans(library: Library) -> None:
     ]
 
 
+def test_member_history(library: Library) -> None:
+    library.checkout("9780547928227", "m-001", on=date(2026, 2, 1))
+    library.return_book("9780547928227", "m-001", on=date(2026, 2, 10))
+    status, body = call(library, "/members/m-001/history")
+    assert status == "200 OK"
+    assert body == [
+        {
+            "isbn": "9780547928227",
+            "title": "The Hobbit",
+            "borrowed_on": "2026-02-01",
+            "due_on": "2026-02-15",
+            "returned_on": "2026-02-10",
+        }
+    ]
+    assert call(library, "/members/m-999/history")[0] == "404 Not Found"
+
+
 def test_unknown_member_and_path(library: Library) -> None:
     assert call(library, "/members/m-999/loans")[0] == "404 Not Found"
     assert call(library, "/nothing")[0] == "404 Not Found"

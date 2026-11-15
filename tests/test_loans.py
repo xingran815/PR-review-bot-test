@@ -59,6 +59,19 @@ def test_return_without_loan(library: Library) -> None:
         library.return_book(HOBBIT, "m-001")
 
 
+def test_history_newest_first(library: Library) -> None:
+    first = library.checkout(HOBBIT, "m-001", on=date(2026, 2, 1))
+    library.return_book(HOBBIT, "m-001", on=date(2026, 2, 10))
+    second = library.checkout(DUNE, "m-001", on=date(2026, 3, 1))
+    library.checkout(DUNE, "m-002", on=date(2026, 3, 1))
+    assert library.history("m-001") == [second, first]
+
+
+def test_history_unknown_member(library: Library) -> None:
+    with pytest.raises(MemberNotFound):
+        library.history("m-999")
+
+
 def test_overdue(library: Library) -> None:
     loan = library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
     assert library.overdue(on=loan.due_on) == []

@@ -47,6 +47,8 @@ def route(library: Library, path: str, query: Query) -> Response:
         return list_books(library, query)
     if len(parts) == 3 and parts[0] == "members" and parts[2] == "loans":
         return member_loans(library, parts[1])
+    if len(parts)==3 and parts[0]=="members" and parts[2]=="history":
+        return member_history(library,parts[1])
     return NOT_FOUND, {"error": "not found"}
 
 
@@ -74,6 +76,14 @@ def list_books(library: Library, query: Query) -> Response:
     text = query.get("q", [""])[0]
     books = library.catalog.search(text) if text else library.catalog.all()
     return OK, [book_json(library, book) for book in books]
+
+
+def member_history(library: Library, member_id: str) -> Response:
+    try:
+        loans = library.history(member_id)
+    except MemberNotFound:
+        return NOT_FOUND, {'error': 'not found'}
+    return OK, [loan_json(library, loan) for loan in loans]
 
 
 def member_loans(library: Library, member_id: str) -> Response:

@@ -52,6 +52,11 @@ class Library:
     def open_loans(self, member_id: str | None = None) -> list[Loan]:
         return [loan for loan in self.loans(member_id) if loan.is_open]
 
+    def history(self, member_id: str) -> list[Loan]:
+        """All of a member's loans, open and returned, newest first."""
+        self.member(member_id)
+        return sorted(self.loans(member_id),key=lambda loan:loan.borrowed_on,reverse=True)
+
     def available_copies(self, isbn: str) -> int:
         book = self.catalog.get(isbn)
         on_loan = sum(1 for loan in self.open_loans() if loan.isbn == isbn)

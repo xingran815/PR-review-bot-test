@@ -70,6 +70,18 @@ def library_tools(library: Library) -> dict[str, Tool]:
             for loan in library.overdue()
         ]
 
+    def record_return(session: Session, args: dict[str, Any]) -> dict:
+        loan = library.return_book(args["isbn"], args["member_id"])
+        return {
+            "isbn": loan.isbn,
+            "member_id": loan.member_id,
+            "returned_on": str(loan.returned_on),
+        }
+
+    def remove_member(session: Session, args: dict[str, Any]) -> dict:
+        member = library.remove_member(args["member_id"])
+        return {"removed": member.member_id, "name": member.name}
+
     tools = [
         Tool(
             "search_catalog",
@@ -88,6 +100,22 @@ def library_tools(library: Library) -> dict[str, Tool]:
             "List every overdue loan in the library.",
             object_schema(),
             overdue_loans,
+            staff_only=True,
+        ),
+        Tool(
+            "record_return",
+            "Record that a member brought a book back.",
+            object_schema(
+                {"isbn": {"type": "string"}, "member_id": {"type": "string"}},
+                ["isbn", "member_id"],
+            ),
+            record_return,
+        ),
+        Tool(
+            "remove_member",
+            "Close a member's account. Refused while the member has books on loan.",
+            object_schema({"member_id": {"type": "string"}}, ["member_id"]),
+            remove_member,
             staff_only=True,
         ),
     ]

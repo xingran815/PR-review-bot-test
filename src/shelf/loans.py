@@ -32,6 +32,14 @@ class Library:
             raise ValueError(f"duplicate member {member.member_id}")
         self._members[member.member_id] = member
 
+    def remove_member(self, member_id: str) -> Member:
+        """Remove a member who has no books on loan; returns the removed member."""
+        member = self.member(member_id)
+        if self.open_loans(member_id):
+            raise LoanError(f"member {member_id} still has books on loan")
+        del self._members[member_id]
+        return member
+
     def member(self, member_id: str) -> Member:
         try:
             return self._members[member_id]

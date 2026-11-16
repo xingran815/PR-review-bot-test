@@ -47,5 +47,12 @@ func run() int {
 		return 1
 	}
 	slog.Info("due-soon digest done", "sent", sent)
+
+	reminded, err := notifier.SendOverdueReminders(ctx, store, mailer, time.Now())
+	if err != nil {
+		slog.Error("overdue reminders", "err", err, "sent", reminded)
+		return 1
+	}
+	slog.Info("overdue reminders done", "sent", reminded)
 	return 0
 }

@@ -56,6 +56,42 @@ func (s *fakeStore) hasNotice(loanID int64, kind string) bool {
 	return false
 }
 
+// WithTx runs fn on the same in-memory data (no real isolation).
+func (s *fakeStore) WithTx(_ context.Context, fn func(Tx) error) error {
+	return fn(fakeTx{s})
+}
+
+type fakeTx struct {
+	s *fakeStore
+}
+
+func (t fakeTx) OverdueForUpdate(_ context.Context, asOf, notSince time.Time) ([]Loan, error) {
+	t.s.mu.Lock()
+	defer t.s.mu.Unlock()
+	var out []Loan
+	for _, l := range t.s.loans {
+		if !l.DueOn.Before(asOf) || t.s.notifiedSince(l.ID, "overdue", notSince) {
+			continue
+		}
+		out = append(out, l)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
+}
+
+func (t fakeTx) MarkNotified(ctx context.Context, loanID int64, kind string, at time.Time) error {
+	return t.s.MarkNotified(ctx, loanID, kind, at)
+}
+
+func (s *fakeStore) notifiedSince(loanID int64, kind string, since time.Time) bool {
+	for _, n := range s.notices {
+		if n.loanID == loanID && n.kind == kind && n.at.After(since) {
+			return true
+		}
+	}
+	return false
+}
+
 // fakeSender records messages and fails for the addresses in failFor.
 type fakeSender struct {
 	sent    []Message

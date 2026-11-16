@@ -14,3 +14,5 @@ staging_paths: [/health, /version]
 - Amounts of money are integers in cents.
 - Use the library's clock (`Library.today`) instead of calling `date.today()` directly.
 - New public functions, API routes and assistant tools need tests.
+- `src/shelf/exporter.py` is a stop-gap script until the reporting service
+  exists; only report problems that make it crash.

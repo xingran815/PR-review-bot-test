@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=9", "ruff>=0.17", "cmake>=3.20", "openmpi>=5"]
+dev = ["pytest>=9", "pytest-cov>=7", "ruff>=0.17", "cmake>=3.20", "openmpi>=5"]
 assistant = ["anthropic>=0.70"]
 
 [build-system]

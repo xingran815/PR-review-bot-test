@@ -9,6 +9,6 @@ export GOPATH="$HOME/go" GOFLAGS=-mod=readonly
 python3 -m venv --without-pip .venv
 curl -fsSL https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py
 .venv/bin/python /tmp/get-pip.py -q
-.venv/bin/pip install -q pytest==9.2.0 ruff==0.17.6 cmake==4.5.1 openmpi==5.0.11
+.venv/bin/pip install -q pytest==9.2.0 pytest-cov==7.1.0 ruff==0.17.6 cmake==4.5.1 openmpi==5.0.11
 
 (cd services/notifier && go mod download)

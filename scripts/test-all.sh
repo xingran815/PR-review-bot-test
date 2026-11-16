@@ -4,9 +4,10 @@ set -eu
 export PATH="$PWD/.venv/bin:$PATH"
 export GOPATH="$HOME/go" GOFLAGS=-mod=readonly
 export OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
+export COVERAGE_FILE=/tmp/.coverage
 
 echo "== python"
-pytest -q -p no:cacheprovider
+pytest -q -p no:cacheprovider --cov=shelf --cov=assistant --cov-report=term-missing
 
 echo "== go"
 (cd services/notifier && go test ./...)

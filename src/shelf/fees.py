@@ -11,7 +11,8 @@ MAX_FEE_CENTS = 1000
 
 def loan_fee(loan: Loan, on: date) -> int:
     """The late fee of ``loan`` in cents, as of ``on``."""
-    days_late = (on - loan.due_on).days
+    end = on if loan.returned_on is None else min(loan.returned_on, on)
+    days_late = (end - loan.due_on).days
     if days_late <= 0:
         return 0
     return min(days_late * FEE_PER_DAY_CENTS, MAX_FEE_CENTS)

@@ -25,3 +25,15 @@ def test_member_fees(library: Library) -> None:
     library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
     assert member_fees(library, "m-001", date(2026, 3, 18)) == 50
     assert member_fees(library, "m-002", date(2026, 3, 18)) == 0
+
+
+def test_returned_loan_stops_accruing(library: Library) -> None:
+    library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
+    loan = library.return_book(HOBBIT, "m-001", on=date(2026, 3, 18))
+    assert loan_fee(loan, date(2026, 4, 30)) == 50
+
+
+def test_returned_on_time_is_free(library: Library) -> None:
+    library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
+    loan = library.return_book(HOBBIT, "m-001", on=date(2026, 3, 10))
+    assert loan_fee(loan, date(2026, 4, 30)) == 0

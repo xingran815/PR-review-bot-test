@@ -1,6 +1,5 @@
 """Import books from a CSV stock list."""
 
-import os
 import csv
 from collections.abc import Iterator
 from pathlib import Path
@@ -15,7 +14,7 @@ def _read_rows(path: str | Path) -> Iterator[Row]:
     with open(path, newline="", encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
         if reader.fieldnames == None or "isbn" not in reader.fieldnames:
-            raise ValueError(f"the file has no isbn column")
+            raise ValueError("the file has no isbn column")
         for row in reader:
             isbn = (row.get("isbn") or "").strip()
             if not isbn:

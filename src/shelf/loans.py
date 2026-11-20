@@ -55,7 +55,9 @@ class Library:
     def history(self, member_id: str) -> list[Loan]:
         """All of a member's loans, open and returned, newest first."""
         self.member(member_id)
-        return sorted(self.loans(member_id),key=lambda loan:loan.borrowed_on,reverse=True)
+        return sorted(
+            self.loans(member_id), key=lambda loan: loan.borrowed_on, reverse=True
+        )
 
     def available_copies(self, isbn: str) -> int:
         book = self.catalog.get(isbn)

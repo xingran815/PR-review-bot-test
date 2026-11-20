@@ -3,6 +3,7 @@ from pathlib import Path
 
 from shelf import storage
 from shelf.loans import Library
+from shelf.models import Member
 
 
 def test_round_trip(library: Library, tmp_path: Path) -> None:
@@ -18,6 +19,13 @@ def test_round_trip(library: Library, tmp_path: Path) -> None:
     assert loaded.members() == library.members()
     assert loaded.loans() == library.loans()
     assert loaded.available_copies("9780547928227") == 1
+
+
+def test_round_trip_keeps_loan_limit(library: Library, tmp_path: Path) -> None:
+    library.add_member(Member("s-001", "Staff", max_loans=10))
+    path = tmp_path / "library.json"
+    storage.save(library, path)
+    assert storage.load(path).member("s-001").max_loans == 10
 
 
 def test_save_replaces_file(library: Library, tmp_path: Path) -> None:

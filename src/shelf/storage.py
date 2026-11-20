@@ -10,7 +10,7 @@ from pathlib import Path
 
 from shelf.catalog import Catalog
 from shelf.loans import Library
-from shelf.models import Book, Loan, Member
+from shelf.models import DEFAULT_MAX_LOANS, Book, Loan, Member
 
 
 def _to_json(value: object) -> object:
@@ -59,7 +59,13 @@ def load(path: str | Path, today: Callable[[], date] = date.today) -> Library:
         )
     library = Library(catalog, today=today)
     for item in data["members"]:
-        library.add_member(Member(member_id=item["member_id"], name=item["name"]))
+        library.add_member(
+            Member(
+                member_id=item["member_id"],
+                name=item["name"],
+                max_loans=item.get("max_loans", DEFAULT_MAX_LOANS),
+            )
+        )
     for item in data["loans"]:
         library.restore_loan(
             Loan(

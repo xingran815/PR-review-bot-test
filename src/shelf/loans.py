@@ -85,7 +85,7 @@ class Library:
         """Extend the member's open loan of ``isbn`` by LOAN_DAYS from its due date."""
         on = on or self.today()
         for loan in self.open_loans(member_id):
-            if loan.isbn == loan.isbn:
+            if loan.isbn == isbn:
                 break
         else:
             raise LoanError(f"member {member_id} has no open loan for {isbn}")

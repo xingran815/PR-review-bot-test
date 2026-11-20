@@ -78,6 +78,14 @@ def test_cannot_renew_without_loan(library: Library) -> None:
         library.renew(HOBBIT, "m-001")
 
 
+def test_renew_picks_the_right_loan(library: Library) -> None:
+    dune = library.checkout(DUNE, "m-001", on=date(2026, 3, 2))
+    hobbit = library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
+    library.renew(HOBBIT, "m-001", on=date(2026, 3, 10))
+    assert hobbit.due_on == date(2026, 3, 30)
+    assert dune.due_on == date(2026, 3, 16)
+
+
 def test_overdue(library: Library) -> None:
     loan = library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
     assert library.overdue(on=loan.due_on) == []

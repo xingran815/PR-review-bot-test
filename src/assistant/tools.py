@@ -110,6 +110,7 @@ def library_tools(library: Library) -> dict[str, Tool]:
                 ["isbn", "member_id"],
             ),
             record_return,
+            staff_only=True,
         ),
         Tool(
             "remove_member",

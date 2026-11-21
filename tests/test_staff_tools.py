@@ -49,3 +49,13 @@ def test_member_cannot_close_accounts(library: Library) -> None:
     call = ToolCall("c1", "remove_member", {"member_id": "m-002"})
     result = agent(library).call_tool(Session("m-001"), call)
     assert result["is_error"]
+
+
+def test_member_cannot_record_returns(library: Library) -> None:
+    library.checkout("9780547928227", "m-002", on=date(2026, 3, 1))
+    call = ToolCall(
+        "c1", "record_return", {"isbn": "9780547928227", "member_id": "m-002"}
+    )
+    result = agent(library).call_tool(Session("m-001"), call)
+    assert result["is_error"]
+    assert library.open_loans("m-002") != []

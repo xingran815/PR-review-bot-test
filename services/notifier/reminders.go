@@ -16,7 +16,7 @@ const ReminderEveryDays = 7
 // Loans are locked while they are handled, so several notifier instances can
 // run at the same time without reminding the same loan twice.
 func SendOverdueReminders(ctx context.Context, store Store, sender Sender, now time.Time) (int, error) {
-	notSince := now.AddDate(0, 0, ReminderEveryDays)
+	notSince := now.AddDate(0, 0, -ReminderEveryDays)
 	sent := 0
 	err := store.WithTx(ctx, func(tx Tx) error {
 		loans, err := tx.OverdueForUpdate(ctx, startOfDay(now), notSince)

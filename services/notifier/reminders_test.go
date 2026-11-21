@@ -29,3 +29,19 @@ func TestSendOverdueReminders(t *testing.T) {
 		t.Fatalf("notices: %+v", store.notices)
 	}
 }
+
+func TestOverdueRemindersAtMostWeekly(t *testing.T) {
+	start := day(2026, 3, 20).Add(9 * time.Hour)
+	store := &fakeStore{loans: []Loan{
+		{ID: 1, MemberName: "Ada", MemberEmail: "ada@example.org", Title: "Dune", DueOn: day(2026, 3, 16)},
+	}}
+	sender := &fakeSender{}
+	for d := 0; d <= 7; d++ {
+		if _, err := SendOverdueReminders(context.Background(), store, sender, start.AddDate(0, 0, d)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(sender.sent) != 2 {
+		t.Fatalf("want reminders on day 0 and day 7, got %d", len(sender.sent))
+	}
+}

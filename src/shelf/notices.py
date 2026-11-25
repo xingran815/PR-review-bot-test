@@ -22,13 +22,12 @@ class Notice:
 def overdue_notices(library: Library, on: date) -> list[Notice]:
     """One notice per member with overdue loans, sorted by member name."""
     notices: dict[str, Notice] = {}
-    for loan in library.open_loans():
-        if loan.due_on <= on:
-            member = library.member(loan.member_id)
-            title = library.catalog.get(loan.isbn).title
-            item = NoticeItem(title=title, days_overdue=(on - loan.due_on).days)
-            notice = notices.setdefault(member.member_id, Notice(member=member))
-            notice.items.append(item)
+    for loan in library.overdue(on):
+        member = library.member(loan.member_id)
+        title = library.catalog.get(loan.isbn).title
+        item = NoticeItem(title=title, days_overdue=(on - loan.due_on).days)
+        notice = notices.setdefault(member.member_id, Notice(member=member))
+        notice.items.append(item)
     return sorted(notices.values(), key=lambda notice: notice.member.name)
 
 

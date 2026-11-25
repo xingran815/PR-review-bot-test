@@ -15,3 +15,7 @@ def test_closed_days_move_to_next_open_day() -> None:
 def test_checkout_skips_closed_days(library: Library) -> None:
     loan = library.checkout("9780547928227", "m-001", on=date(2026, 12, 11))
     assert loan.due_on == date(2026, 12, 27)
+
+
+def test_closed_day_at_month_end() -> None:
+    assert next_open_day(date(2026, 12, 31)) == date(2027, 1, 2)

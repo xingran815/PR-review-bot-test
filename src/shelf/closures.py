@@ -1,6 +1,6 @@
 """Days the library is closed, and due dates that respect them."""
 
-from datetime import date
+from datetime import date, timedelta
 
 CLOSED_DAYS = frozenset(
     {
@@ -16,5 +16,5 @@ CLOSED_DAYS = frozenset(
 def next_open_day(day: date) -> date:
     """``day`` itself if the library is open then, otherwise the next open day."""
     while day in CLOSED_DAYS:
-        day = day.replace(day=day.day + 1)
+        day += timedelta(days=1)
     return day

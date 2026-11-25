@@ -33,3 +33,8 @@ def test_one_notice_lists_every_book(library: Library) -> None:
     library.checkout("9780441013593", "m-001", on=date(2026, 3, 1))
     [notice] = overdue_notices(library, date(2026, 3, 20))
     assert sorted(i.title for i in notice.items) == ["Dune", "The Hobbit"]
+
+
+def test_due_today_is_not_overdue(library: Library) -> None:
+    loan = library.checkout("9780547928227", "m-001", on=date(2026, 3, 2))
+    assert overdue_notices(library, loan.due_on) == []

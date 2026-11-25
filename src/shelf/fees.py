@@ -20,5 +20,4 @@ def loan_fee(loan: Loan, on: date) -> int:
 
 def member_fees(library: Library, member_id: str, on: date) -> int:
     """The total late fees of one member in cents, as of ``on``."""
-    total = sum(loan_fee(loan, on) for loan in library.loans(member_id))
-    return min(total, MAX_FEE_CENTS)
+    return sum(loan_fee(loan, on) for loan in library.loans(member_id))

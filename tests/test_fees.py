@@ -37,3 +37,9 @@ def test_returned_on_time_is_free(library: Library) -> None:
     library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
     loan = library.return_book(HOBBIT, "m-001", on=date(2026, 3, 10))
     assert loan_fee(loan, date(2026, 4, 30)) == 0
+
+
+def test_cap_is_per_loan(library: Library) -> None:
+    library.checkout(HOBBIT, "m-001", on=date(2026, 1, 1))
+    library.checkout("9780441013593", "m-001", on=date(2026, 1, 1))
+    assert member_fees(library, "m-001", date(2026, 6, 1)) == 2 * MAX_FEE_CENTS

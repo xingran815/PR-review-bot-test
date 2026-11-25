@@ -86,6 +86,13 @@ def test_renew_picks_the_right_loan(library: Library) -> None:
     assert dune.due_on == date(2026, 3, 16)
 
 
+def test_renew_only_once(library: Library) -> None:
+    library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
+    library.renew(HOBBIT, "m-001", on=date(2026, 3, 10))
+    with pytest.raises(LoanError):
+        library.renew(HOBBIT, "m-001", on=date(2026, 3, 20))
+
+
 def test_overdue(library: Library) -> None:
     loan = library.checkout(HOBBIT, "m-001", on=date(2026, 3, 2))
     assert library.overdue(on=loan.due_on) == []

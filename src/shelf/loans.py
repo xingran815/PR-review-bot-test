@@ -91,6 +91,8 @@ class Library:
             raise LoanError(f"member {member_id} has no open loan for {isbn}")
         if loan.due_on < on:
             raise LoanError("overdue loans cannot be renewed")
+        if loan.renewed:
+            raise LoanError("a loan can only be renewed once")
         loan.due_on += timedelta(days=LOAN_DAYS)
         loan.renewed = True
         return loan

@@ -13,7 +13,7 @@ Row = tuple[str, str, str, int]
 def _read_rows(path: str | Path) -> Iterator[Row]:
     with open(path, newline="", encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
-        if reader.fieldnames == None or "isbn" not in reader.fieldnames:
+        if reader.fieldnames is None or "isbn" not in reader.fieldnames:
             raise ValueError("the file has no isbn column")
         for row in reader:
             isbn = (row.get("isbn") or "").strip()
@@ -22,7 +22,7 @@ def _read_rows(path: str | Path) -> Iterator[Row]:
             raw_copies = (row.get("copies") or "").strip()
             try:
                 copies = int(raw_copies) if raw_copies else 1
-            except ValueError as exc:
+            except ValueError:
                 raise ValueError(
                     f"line {reader.line_num}: copies must be a whole number"
                 ) from None

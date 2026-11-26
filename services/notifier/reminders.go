@@ -2,6 +2,7 @@ package notifier
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -13,29 +14,44 @@ const ReminderEveryDays = 7
 
 // SendOverdueReminders e-mails a reminder for every overdue loan that has not
 // had one in the last ReminderEveryDays days, and returns how many it sent.
-// Loans are locked while they are handled, so several notifier instances can
-// run at the same time without reminding the same loan twice.
-func SendOverdueReminders(ctx context.Context, store Store, sender Sender, now time.Time) (int, error) {
+// Loans are claimed in one statement before any e-mail is sent, so several
+// notifier instances can run at the same time without reminding a loan twice,
+// and no database lock is held while talking to the mail service.
+func SendOverdueReminders(ctx context.Context, store ReminderStore, sender Sender, now time.Time) (int, error) {
 	notSince := now.AddDate(0, 0, -ReminderEveryDays)
+	loans, err := store.ClaimOverdue(ctx, startOfDay(now), notSince, now)
+	if err != nil {
+		return 0, fmt.Errorf("claim overdue loans: %w", err)
+	}
 	sent := 0
-	err := store.WithTx(ctx, func(tx Tx) error {
-		loans, err := tx.OverdueForUpdate(ctx, startOfDay(now), notSince)
-		if err != nil {
-			return fmt.Errorf("load overdue loans: %w", err)
-		}
-		for _, loan := range loans {
-			if err := sender.Send(ctx, overdueMessage(loan)); err != nil {
-				slog.WarnContext(ctx, "overdue reminder failed", "loan", loan.ID, "err", err)
-				continue
+	var errs []error
+	for i, loan := range loans {
+		if ctx.Err() != nil {
+			for _, rest := range loans[i:] {
+				errs = append(errs, releaseClaim(store, rest.ID, now))
 			}
-			if err := tx.MarkNotified(ctx, loan.ID, "overdue", now); err != nil {
-				return fmt.Errorf("record reminder for loan %d: %w", loan.ID, err)
-			}
-			sent++
+			errs = append(errs, ctx.Err())
+			break
 		}
-		return nil
-	})
-	return sent, err
+		if err := sender.Send(ctx, overdueMessage(loan)); err != nil {
+			slog.WarnContext(ctx, "overdue reminder failed", "loan", loan.ID, "err", err)
+			errs = append(errs, releaseClaim(store, loan.ID, now))
+			continue
+		}
+		sent++
+	}
+	return sent, errors.Join(errs...)
+}
+
+// releaseClaim gives a claimed loan back so the next run retries it. It uses
+// its own context, so a cancelled run still releases what it did not send.
+func releaseClaim(store ReminderStore, loanID int64, now time.Time) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := store.ReleaseClaim(ctx, loanID, now); err != nil {
+		return fmt.Errorf("release claim for loan %d: %w", loanID, err)
+	}
+	return nil
 }
 
 func overdueMessage(loan Loan) Message {

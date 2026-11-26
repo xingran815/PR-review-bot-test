@@ -56,31 +56,41 @@ func (s *fakeStore) hasNotice(loanID int64, kind string) bool {
 	return false
 }
 
-// WithTx runs fn on the same in-memory data (no real isolation).
-func (s *fakeStore) WithTx(_ context.Context, fn func(Tx) error) error {
-	return fn(fakeTx{s})
-}
-
-type fakeTx struct {
-	s *fakeStore
-}
-
-func (t fakeTx) OverdueForUpdate(_ context.Context, asOf, notSince time.Time) ([]Loan, error) {
-	t.s.mu.Lock()
-	defer t.s.mu.Unlock()
+func (s *fakeStore) ClaimOverdue(_ context.Context, asOf, notSince, at time.Time) ([]Loan, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	var out []Loan
-	for _, l := range t.s.loans {
-		if !l.DueOn.Before(asOf) || t.s.notifiedSince(l.ID, "overdue", notSince) {
+	for _, l := range s.loans {
+		if !l.DueOn.Before(asOf) || s.notifiedSince(l.ID, "overdue", notSince) {
 			continue
 		}
+		s.setNotice(l.ID, "overdue", at)
 		out = append(out, l)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, nil
 }
 
-func (t fakeTx) MarkNotified(ctx context.Context, loanID int64, kind string, at time.Time) error {
-	return t.s.MarkNotified(ctx, loanID, kind, at)
+func (s *fakeStore) ReleaseClaim(_ context.Context, loanID int64, at time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i, n := range s.notices {
+		if n.loanID == loanID && n.kind == "overdue" && n.at.Equal(at) {
+			s.notices = append(s.notices[:i], s.notices[i+1:]...)
+			return nil
+		}
+	}
+	return nil
+}
+
+func (s *fakeStore) setNotice(loanID int64, kind string, at time.Time) {
+	for i, n := range s.notices {
+		if n.loanID == loanID && n.kind == kind {
+			s.notices[i].at = at
+			return
+		}
+	}
+	s.notices = append(s.notices, notice{loanID, kind, at})
 }
 
 func (s *fakeStore) notifiedSince(loanID int64, kind string, since time.Time) bool {

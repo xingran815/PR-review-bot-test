@@ -45,3 +45,18 @@ func TestOverdueRemindersAtMostWeekly(t *testing.T) {
 		t.Fatalf("want reminders on day 0 and day 7, got %d", len(sender.sent))
 	}
 }
+
+func TestFailedReminderIsRetried(t *testing.T) {
+	now := day(2026, 3, 20).Add(9 * time.Hour)
+	store := &fakeStore{loans: []Loan{
+		{ID: 1, MemberName: "Ada", MemberEmail: "ada@example.org", Title: "Dune", DueOn: day(2026, 3, 16)},
+	}}
+	sender := &fakeSender{failFor: map[string]bool{"ada@example.org": true}}
+	if sent, err := SendOverdueReminders(context.Background(), store, sender, now); err != nil || sent != 0 {
+		t.Fatalf("sent %d, err %v", sent, err)
+	}
+	sender.failFor = nil
+	if sent, err := SendOverdueReminders(context.Background(), store, sender, now.Add(time.Hour)); err != nil || sent != 1 {
+		t.Fatalf("retry sent %d, err %v", sent, err)
+	}
+}

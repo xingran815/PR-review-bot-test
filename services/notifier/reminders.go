@@ -13,29 +13,27 @@ const ReminderEveryDays = 7
 
 // SendOverdueReminders e-mails a reminder for every overdue loan that has not
 // had one in the last ReminderEveryDays days, and returns how many it sent.
-// Loans are locked while they are handled, so several notifier instances can
-// run at the same time without reminding the same loan twice.
-func SendOverdueReminders(ctx context.Context, store Store, sender Sender, now time.Time) (int, error) {
+// Loans are claimed in one statement before any e-mail is sent, so several
+// notifier instances can run at the same time without reminding a loan twice,
+// and no database lock is held while talking to the mail service.
+func SendOverdueReminders(ctx context.Context, store ReminderStore, sender Sender, now time.Time) (int, error) {
 	notSince := now.AddDate(0, 0, -ReminderEveryDays)
+	loans, err := store.ClaimOverdue(ctx, startOfDay(now), notSince, now)
+	if err != nil {
+		return 0, fmt.Errorf("claim overdue loans: %w", err)
+	}
 	sent := 0
-	err := store.WithTx(ctx, func(tx Tx) error {
-		loans, err := tx.OverdueForUpdate(ctx, startOfDay(now), notSince)
-		if err != nil {
-			return fmt.Errorf("load overdue loans: %w", err)
-		}
-		for _, loan := range loans {
-			if err := sender.Send(ctx, overdueMessage(loan)); err != nil {
-				slog.WarnContext(ctx, "overdue reminder failed", "loan", loan.ID, "err", err)
-				continue
+	for _, loan := range loans {
+		if err := sender.Send(ctx, overdueMessage(loan)); err != nil {
+			slog.WarnContext(ctx, "overdue reminder failed", "loan", loan.ID, "err", err)
+			if err := store.ReleaseClaim(ctx, loan.ID, now); err != nil {
+				return sent, fmt.Errorf("release claim for loan %d: %w", loan.ID, err)
 			}
-			if err := tx.MarkNotified(ctx, loan.ID, "overdue", now); err != nil {
-				return fmt.Errorf("record reminder for loan %d: %w", loan.ID, err)
-			}
-			sent++
+			continue
 		}
-		return nil
-	})
-	return sent, err
+		sent++
+	}
+	return sent, nil
 }
 
 func overdueMessage(loan Loan) Message {

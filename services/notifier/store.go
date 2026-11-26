@@ -20,16 +20,13 @@ type Store interface {
 	DueBetween(ctx context.Context, from, to time.Time) ([]Loan, error)
 	// MarkNotified records that a notice of the given kind was sent for a loan.
 	MarkNotified(ctx context.Context, loanID int64, kind string, at time.Time) error
-	// WithTx runs fn in a transaction, committing if fn returns nil.
-	WithTx(ctx context.Context, fn func(Tx) error) error
 }
 
-// Tx is a database transaction. See Store.WithTx.
-type Tx interface {
-	// OverdueForUpdate returns open loans due before asOf without an "overdue"
-	// notice sent after notSince, and locks them until the transaction ends;
-	// loans locked by another transaction are skipped.
-	OverdueForUpdate(ctx context.Context, asOf, notSince time.Time) ([]Loan, error)
-	// MarkNotified records that a notice of the given kind was sent for a loan.
-	MarkNotified(ctx context.Context, loanID int64, kind string, at time.Time) error
+// ClaimOverdue atomically records an "overdue" notice at `at` for every open
+// loan due before asOf that has no such notice sent after notSince, and
+// returns those loans. Concurrent callers never get the same loan.
+// ReleaseClaim undoes a claim whose e-mail could not be sent.
+type ReminderStore interface {
+	ClaimOverdue(ctx context.Context, asOf, notSince, at time.Time) ([]Loan, error)
+	ReleaseClaim(ctx context.Context, loanID int64, at time.Time) error
 }

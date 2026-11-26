@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from assistant.agent import Agent
-from assistant.model import ToolCall
+from assistant.model import ModelReply, ToolCall
 from assistant.session import Session
 from assistant.tools import library_tools
 from shelf.loans import Library, LoanError, MemberNotFound
@@ -59,3 +59,15 @@ def test_member_cannot_record_returns(library: Library) -> None:
     result = agent(library).call_tool(Session("m-001"), call)
     assert result["is_error"]
     assert library.open_loans("m-002") != []
+
+
+def test_closing_an_account_needs_confirmation(library: Library) -> None:
+    call = ToolCall("c1", "remove_member", {"member_id": "m-002"})
+
+    class OneCall:
+        def complete(self, system, messages, tools):
+            return ModelReply(tool_calls=[call])
+
+    result = Agent(OneCall(), library_tools(library)).run(STAFF, "close m-002")
+    assert result.pending == [call]
+    assert library.member("m-002").name == "Grace Hopper"

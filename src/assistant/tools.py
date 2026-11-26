@@ -118,6 +118,7 @@ def library_tools(library: Library) -> dict[str, Tool]:
             object_schema({"member_id": {"type": "string"}}, ["member_id"]),
             remove_member,
             staff_only=True,
+            needs_confirmation=True,
         ),
     ]
     return {tool.name: tool for tool in tools}

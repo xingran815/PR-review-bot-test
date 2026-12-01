@@ -9,6 +9,7 @@ find_package(MPI REQUIRED COMPONENTS CXX)
 add_library(recsys
   src/embeddings.cpp
   src/collective.cpp
+  src/sharded.cpp
 )
 target_include_directories(recsys PUBLIC include)
 target_link_libraries(recsys PUBLIC MPI::MPI_CXX)
@@ -32,3 +33,4 @@ target_compile_options(test_embeddings PRIVATE -Wall -Wextra -Werror)
 add_test(NAME test_embeddings COMMAND test_embeddings)
 
 add_mpi_test(test_collective 3)
+add_mpi_test(test_sharded 3)

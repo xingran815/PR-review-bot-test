@@ -9,6 +9,7 @@ find_package(MPI REQUIRED COMPONENTS CXX)
 add_library(recsys
   src/embeddings.cpp
   src/collective.cpp
+  src/similar.cpp
 )
 target_include_directories(recsys PUBLIC include)
 target_link_libraries(recsys PUBLIC MPI::MPI_CXX)
@@ -30,5 +31,10 @@ add_executable(test_embeddings tests/test_embeddings.cpp)
 target_link_libraries(test_embeddings PRIVATE recsys)
 target_compile_options(test_embeddings PRIVATE -Wall -Wextra -Werror)
 add_test(NAME test_embeddings COMMAND test_embeddings)
+
+add_executable(test_similar tests/test_similar.cpp)
+target_link_libraries(test_similar PRIVATE recsys)
+target_compile_options(test_similar PRIVATE -Wall -Wextra -Werror)
+add_test(NAME test_similar COMMAND test_similar)
 
 add_mpi_test(test_collective 3)

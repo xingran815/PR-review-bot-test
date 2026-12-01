@@ -4,6 +4,7 @@ from collections.abc import Callable
 from datetime import date, timedelta
 
 from shelf.catalog import Catalog
+from shelf.closures import next_open_day
 from shelf.models import Loan, Member
 
 LOAN_DAYS = 14
@@ -68,7 +69,7 @@ class Library:
             isbn=isbn,
             member_id=member_id,
             borrowed_on=on,
-            due_on=on + timedelta(days=LOAN_DAYS),
+            due_on=next_open_day(on + timedelta(days=LOAN_DAYS)),
         )
         self._loans.append(loan)
         return loan

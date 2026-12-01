@@ -37,6 +37,27 @@ def test_search_books(library: Library) -> None:
     assert [book["isbn"] for book in body] == ["9780765326355"]
 
 
+def test_book_details(library: Library) -> None:
+    library.checkout("9780441013593", "m-001", on=date(2026, 3, 2))
+    assert call(library, "/books/9780441013593") == (
+        "200 OK",
+        {
+            "isbn": "9780441013593",
+            "title": "Dune",
+            "author": "Frank Herbert",
+            "copies": 2,
+            "available": 1,
+        },
+    )
+
+
+def test_book_details_unknown_isbn(library: Library) -> None:
+    assert call(library, "/books/0000000000") == (
+        "404 Not Found",
+        {"error": "not found"},
+    )
+
+
 def test_member_loans(library: Library) -> None:
     library.checkout("9780547928227", "m-001", on=date(2026, 3, 2))
     status, body = call(library, "/members/m-001/loans")

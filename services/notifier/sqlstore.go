@@ -50,3 +50,47 @@ func (s *SQLStore) MarkNotified(ctx context.Context, loanID int64, kind string, 
 	_, err := s.DB.ExecContext(ctx, markNotifiedSQL, loanID, kind, at)
 	return err
 }
+
+const claimOverdueSQL = `
+WITH claimed AS (
+  INSERT INTO notices (loan_id, kind, sent_at)
+  SELECT l.id, 'overdue', $3
+  FROM loans l
+  WHERE l.returned_on IS NULL AND l.due_on < $1
+  ON CONFLICT (loan_id, kind) DO UPDATE SET sent_at = EXCLUDED.sent_at
+    WHERE notices.sent_at <= $2
+  RETURNING loan_id
+)
+SELECT l.id, m.name, m.email, b.title, l.due_on
+FROM claimed c
+JOIN loans l ON l.id = c.loan_id
+JOIN members m ON m.id = l.member_id
+JOIN books b ON b.isbn = l.isbn
+ORDER BY l.id`
+
+// ClaimOverdue implements ReminderStore.
+func (s *SQLStore) ClaimOverdue(ctx context.Context, asOf, notSince, at time.Time) ([]Loan, error) {
+	rows, err := s.DB.QueryContext(ctx, claimOverdueSQL, asOf, notSince, at)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var loans []Loan
+	for rows.Next() {
+		var l Loan
+		if err := rows.Scan(&l.ID, &l.MemberName, &l.MemberEmail, &l.Title, &l.DueOn); err != nil {
+			return nil, err
+		}
+		loans = append(loans, l)
+	}
+	return loans, rows.Err()
+}
+
+const releaseClaimSQL = `
+DELETE FROM notices WHERE loan_id = $1 AND kind = 'overdue' AND sent_at = $2`
+
+// ReleaseClaim implements ReminderStore.
+func (s *SQLStore) ReleaseClaim(ctx context.Context, loanID int64, at time.Time) error {
+	_, err := s.DB.ExecContext(ctx, releaseClaimSQL, loanID, at)
+	return err
+}
